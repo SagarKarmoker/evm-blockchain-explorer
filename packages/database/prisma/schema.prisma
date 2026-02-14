@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Block {
+  id                String   @id @default(uuid())
+  hash              String   @unique
+  number            Int      @unique
+  timestamp         DateTime
+  parentHash        String
+  nonce             String?
+  difficulty        String?
+  gasLimit          String
+  gasUsed           String
+  miner             String
+  extraData         String?
+  baseFeePerGas     String?
+  size              Int?
+  transactionCount  Int      @default(0)
+  
+  transactions      Transaction[]
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([number])
+  @@index([timestamp])
+  @@index([miner])
+  @@map("blocks")
+}
+
+model Transaction {
+  id                    String   @id @default(uuid())
+  hash                  String   @unique
+  blockHash             String
+  blockNumber           Int
+  transactionIndex      Int
+  from                  String
+  to                    String?
+  value                 String
+  gasPrice              String?
+  gasLimit              String
+  gasUsed               String?
+  nonce                 Int
+  input                 String   @default("0x")
+  status                TransactionStatus @default(PENDING)
+  contractAddress       String?
+  cumulativeGasUsed     String?
+  effectiveGasPrice     String?
+  
+  block                 Block    @relation(fields: [blockHash], references: [hash])
+  logs                  Log[]
+  tokenTransfers        TokenTransfer[]
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  @@index([hash])
+  @@index([blockNumber])
+  @@index([from])
+  @@index([to])
+  @@index([status])
+  @@map("transactions")
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model Log {
+  id              String   @id @default(uuid())
+  address         String
+  topics          String[]
+  data            String
+  blockNumber     Int
+  transactionHash String
+  transactionIndex Int
+  blockHash       String
+  logIndex        Int
+  removed         Boolean  @default(false)
+  
+  transaction     Transaction @relation(fields: [transactionHash], references: [hash])
+  
+  createdAt       DateTime @default(now())
+  
+  @@index([address])
+  @@index([transactionHash])
+  @@index([blockNumber])
+  @@map("logs")
+}
+
+model Address {
+  id                String   @id @default(uuid())
+  address           String   @unique
+  balance           String   @default("0")
+  nonce             Int      @default(0)
+  transactionCount  Int      @default(0)
+  isContract        Boolean  @default(false)
+  contractCode      String?
+  firstSeenAt       DateTime?
+  lastActivityAt    DateTime?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([address])
+  @@index([isContract])
+  @@map("addresses")
+}
+
+model Contract {
+  id                      String   @id @default(uuid())
+  address                 String   @unique
+  creator                 String
+  creationTransactionHash String
+  creationBlockNumber     Int
+  creationTimestamp       DateTime
+  bytecode                String?
+  abi                     String?
+  verified                Boolean  @default(false)
+  verifiedAt              DateTime?
+  compilerVersion         String?
+  optimizationEnabled     Boolean?
+  runs                    Int?
+  sourceCode              String?
+  contractName            String?
+  
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  
+  @@index([address])
+  @@index([verified])
+  @@map("contracts")
+}
+
+model Token {
+  id              String   @id @default(uuid())
+  address         String   @unique
+  name            String
+  symbol          String
+  decimals        Int
+  totalSupply     String
+  type            TokenType
+  holdersCount    Int      @default(0)
+  transfersCount  Int      @default(0)
+  
+  tokenTransfers  TokenTransfer[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([address])
+  @@index([type])
+  @@index([symbol])
+  @@map("tokens")
+}
+
+enum TokenType {
+  ERC20
+  ERC721
+  ERC1155
+}
+
+model TokenTransfer {
+  id              String   @id @default(uuid())
+  transactionHash String
+  logIndex        Int
+  from            String
+  to              String
+  value           String
+  tokenAddress    String
+  tokenId         String?
+  blockNumber     Int
+  timestamp       DateTime
+  tokenType       TokenType
+  
+  token           Token    @relation(fields: [tokenAddress], references: [address])
+  transaction     Transaction @relation(fields: [transactionHash], references: [hash])
+  
+  createdAt       DateTime @default(now())
+  
+  @@index([transactionHash])
+  @@index([tokenAddress])
+  @@index([from])
+  @@index([to])
+  @@index([timestamp])
+  @@map("token_transfers")
+}
+
+model IndexerState {
+  id                String   @id @default(uuid())
+  chainId           Int      @unique
+  lastIndexedBlock  Int
+  startingBlock     Int      @default(0)
+  isIndexing        Boolean  @default(false)
+  startedAt         DateTime?
+  lastIndexedAt     DateTime?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([chainId])
+  @@map("indexer_state")
+}
+
+model BlockchainStats {
+  id                  String   @id @default(uuid())
+  chainId             Int      @unique
+  currentBlock        Int
+  averageBlockTime    Float?
+  totalTransactions   BigInt   @default(0)
+  totalAddresses      Int      @default(0)
+  totalContracts      Int      @default(0)
+  dailyTransactions   Int      @default(0)
+  networkHashrate     String?
+  gasPrice            String?
+  
+  calculatedAt        DateTime @default(now())
+  
+  @@index([chainId])
+  @@index([calculatedAt])
+  @@map("blockchain_stats")
+}
