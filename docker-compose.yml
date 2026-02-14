@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: evm-explorer-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-explorer}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-explorer123}
+      POSTGRES_DB: ${DB_NAME:-evm_explorer}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-explorer} -d ${DB_NAME:-evm_explorer}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: evm-explorer-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Local blockscout or other EVM node for development
+  # ganache:
+  #   image: trufflesuite/ganache:latest
+  #   container_name: evm-explorer-ganache
+  #   ports:
+  #     - "8545:8545"
+  #   command: >
+  #     --fork.url ${FORK_URL:-https://eth-mainnet.g.alchemy.com/v2/demo}
+  #     --fork.blockNumber ${FORK_BLOCK:-latest}
+  #     --host 0.0.0.0
+  #     --accounts 10
+  #     --deterministic
+  #     --chain.chainId 1337
+
+volumes:
+  postgres_data:
+  redis_data:
