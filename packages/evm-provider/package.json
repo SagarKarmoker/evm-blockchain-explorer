@@ -1,0 +1,27 @@
+{
+  "name": "@repo/evm-provider",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EVM blockchain provider wrapper using Ethers.js and Viem",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@repo/types": "workspace:*",
+    "ethers": "^6.13.4",
+    "viem": "^2.21.50"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "@types/node": "^20.17.9",
+    "typescript": "^5.6.3"
+  }
+}
